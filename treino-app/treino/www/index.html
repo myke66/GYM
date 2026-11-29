@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'sha256-Q2Em5OO1NeeMsx1UoKLaNctln6wK7Rl/WDLmAA994BI=';manifest-src 'self';worker-src 'self';img-src data: blob:;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'self' 'unsafe-inline';manifest-src 'self';worker-src 'self';img-src data: blob:;base-uri 'none';form-action 'none'">
 <meta id="tc" name="theme-color" content="#0a0b0e">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -207,7 +207,7 @@ const SUNS={ouro:{n:'Dourado',c:['#8a93aa','#c9a227','#e0b72f','#f6c945','#ffb02
 /* ===== Dados: schema v8 ===== */
 const K='sol-habitos-v9',OLD=['treino-v7','treino-pro-v5','treino-pro-v3'],SV=9,DAY=864e5,BKMS=12096e5,CIRC=2*Math.PI*52; // migra de treino-v7 sem alterá-lo
 let T=key(new Date()),S,rev=0,IC=null,tab='hoje',vw='m',vy=+T.slice(0,4),vm=+T.slice(5,7)-1,sp='m';
-let vd=null,hf='',E=null,layer=null,opener=null,sel=null,shk='',PEND=null,lastT=null,dir='fr',tt,nt,st,warned=false,hp=false,FUT=false;
+let vd=null,hf='',E=null,layer=null,opener=null,sel=null,shk='',PEND=null,lastT=null,dir='fr',tt,nt,st,warned=false,hp=false,FUT=false,CAPM=false;
 const H=[]; // pilha de desfazer (snapshots)
 const okd=k=>DK.test(k||'')&&k>=MINK&&k<=addD(T,1);
 function norm(o){
@@ -455,7 +455,7 @@ function rPv(){const n=$('#tn').value.trim();$('#pv').innerHTML=rowH({id:'x',c:T
 function openL(id,fs){
   const prev=layer?opener:document.activeElement;if(layer&&layer!==id)closeL(true);
   opener=prev;layer=id;$('#'+id).classList.add('on');if(id==='sh')$('#bk').classList.add('on');
-  if(!hp){try{history.pushState({l:1},'');hp=true}catch{}}
+  if(!hp&&!CAPM){try{history.pushState({l:1},'');hp=true}catch{}}
   $('#app').inert=true;($(fs||'#'+id)).focus({preventScroll:true});
 }
 function closeL(quiet,pop){
@@ -464,8 +464,11 @@ function closeL(quiet,pop){
 }
 let skip=0,xt;
 const ensure=()=>{try{if(history.state&&history.state.r)history.pushState({a:1},'')}catch{}};
-try{history.replaceState({r:1},'')}catch{}
-['pointerup','keydown'].forEach(v=>addEventListener(v,ensure,{once:true,capture:true}));
+let xa=0;
+const CA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+const backH=()=>{if(layer){closeL();return}if(tab!=='hoje'){tab='hoje';render();scrollTo(0,0);return}if(xa&&Date.now()-xa<2500){try{CA.exitApp()}catch{}return}xa=Date.now();toast('Toque em voltar de novo para sair')};
+if(CA&&CA.addListener){CAPM=true;CA.addListener('backButton',backH)}
+else{try{history.replaceState({r:1},'')}catch{}['pointerup','keydown'].forEach(v=>addEventListener(v,ensure,{once:true,capture:true}))}
 addEventListener('popstate',()=>{
   if(skip>0){skip--;ensure();return}
   if(layer){hp=false;closeL(false,true);ensure();return}
