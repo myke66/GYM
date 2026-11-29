@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'sha256-xMS1SYmEM1hzCPj5p029cfzpVh/F9CbSdpgz/zt9gUk=';manifest-src 'self';worker-src 'self';img-src data: blob:;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'sha256-Q2Em5OO1NeeMsx1UoKLaNctln6wK7Rl/WDLmAA994BI=';manifest-src 'self';worker-src 'self';img-src data: blob:;base-uri 'none';form-action 'none'">
 <meta id="tc" name="theme-color" content="#0a0b0e">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -460,9 +460,18 @@ function openL(id,fs){
 }
 function closeL(quiet,pop){
   if(!layer)return;$('#'+layer).classList.remove('on');$('#bk').classList.remove('on');$('#app').inert=false;layer=null;
-  if(!quiet){E=null;sel=null;if(hp&&!pop){hp=false;try{history.back()}catch{}}if(opener&&document.contains(opener))opener.focus({preventScroll:true})}
+  if(!quiet){E=null;sel=null;if(hp&&!pop){hp=false;try{skip++;history.back();setTimeout(()=>{skip=0},600)}catch{skip=0}}if(opener&&document.contains(opener))opener.focus({preventScroll:true})}
 }
-addEventListener('popstate',()=>{if(layer){hp=false;closeL(false,true)}});
+let skip=0,xt;
+const ensure=()=>{try{if(history.state&&history.state.r)history.pushState({a:1},'')}catch{}};
+try{history.replaceState({r:1},'')}catch{}
+['pointerup','keydown'].forEach(v=>addEventListener(v,ensure,{once:true,capture:true}));
+addEventListener('popstate',()=>{
+  if(skip>0){skip--;ensure();return}
+  if(layer){hp=false;closeL(false,true);ensure();return}
+  if(tab!=='hoje'){tab='hoje';render();scrollTo(0,0);ensure();return}
+  toast('Toque em voltar de novo para sair');clearTimeout(xt);xt=setTimeout(ensure,2500);
+});
 function kf(fn){const f=document.activeElement?.dataset?.f;fn();if(f)document.querySelector(`[data-f="${f}"]`)?.focus({preventScroll:true})}
 function rSheet(){if(layer!=='sh')return;if(shk==='day'&&sel)$('#sh').innerHTML=dSheet(sel);else if(shk==='set'&&!document.activeElement?.matches('#nm'))$('#sh').innerHTML=sSheet()}
 const wide=()=>matchMedia('(min-width:900px)').matches;
