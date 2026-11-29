@@ -20,6 +20,8 @@ jobs:
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
       - run: npm install
       - run: npx cap add android
+      - name: Aplicar icones
+       run: cp -r "$GITHUB_WORKSPACE/treino-app/treino/res/." "$GITHUB_WORKSPACE/treino-app/treino/android/app/src/main/res/"
       - run: npx cap sync android
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
