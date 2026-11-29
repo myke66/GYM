@@ -19,6 +19,8 @@ jobs:
           java-version: 17
       - run: mkdir -p ~/.android && cp debug.keystore ~/.android/debug.keystore
       - run: npm install
+      - name: Plugin de voltar
+        run: npm install @capacitor/app@$(node -p "require('./node_modules/@capacitor/core/package.json').version.split('.')[0]")
       - run: npx cap add android
       - name: Aplicar icones
         run: cp -r "$GITHUB_WORKSPACE/treino-app/treino/res/." "$GITHUB_WORKSPACE/treino-app/treino/android/app/src/main/res/"
