@@ -405,6 +405,11 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(env(sa
 :root:not([data-theme="dark"]):not([data-theme="light"]) .ftag.e{background:color-mix(in srgb,var(--ab) 16%,transparent);color:var(--ink)}
 :root:not([data-theme="dark"]):not([data-theme="light"]) .bn{box-shadow:0 10px 26px -14px rgba(20,20,40,.28),inset 0 1px 0 rgba(255,255,255,.8)}
 }
+
+/* ===== v25.1: trava o scroll da tela de trás enquanto um painel/página está aberto ===== */
+html.lk,html.lk body{overflow:hidden;overscroll-behavior:none}
+.pg,.sh,.cp{overscroll-behavior:contain}
+.pg,.sh{-webkit-overflow-scrolling:touch}
 </style>
 </head>
 <body>
@@ -886,17 +891,17 @@ function openEd(id){
 function rSw(){const cu=!PAL.some(p=>p[1]===E.col);$('#sw').innerHTML=PAL.map((p,i)=>`<button style="background:${p[1]}" aria-label="${p[0]}" aria-pressed="${E.col===p[1]}" data-a="col" data-c="${p[1]}" data-f="c${i}"></button>`).join('')+`<label class="${cu?'on':''}"><input type="color" id="cc" value="${E.col}" aria-label="Cor personalizada"></label>`}
 function rEm(){$('#em').innerHTML=EMO.map((e,i)=>`<button aria-pressed="${E.e===e}" aria-label="${e?'Ícone '+e:'Sem ícone'}" data-a="em" data-e="${e}" data-f="e${i}">${e||'–'}</button>`).join('')}
 function rWk(){$('#wk').innerHTML=[1,2,3,4,5,6,0].map((d,i)=>`<button aria-pressed="${E.w.has(d)}" data-a="wd" data-d="${d}" data-f="w${d}">${WD[i]}</button>`).join('')}
-function rPv(){const n=$('#tn').value.trim();$('#pv').innerHTML=rowH({id:'x',c:T,h:[{f:T,n:n||'Seu hábito',col:E.col,e:E.e,w:null}]},T,{ro:1,on:true});$('#pg').style.setProperty('--pc',E.col);$('#sv').disabled=!n}
+function rPv(){if(!E)return;const n=$('#tn').value.trim();$('#pv').innerHTML=rowH({id:'x',c:T,h:[{f:T,n:n||'Seu hábito',col:E.col,e:E.e,w:null}]},T,{ro:1,on:true});$('#pg').style.setProperty('--pc',E.col);$('#sv').disabled=!n}
 
 /* ===== Camadas (foco, inert, Esc, botão Voltar) ===== */
 function openL(id,fs){
   const prev=layer?opener:document.activeElement;if(layer&&layer!==id)closeL(true);
-  opener=prev;layer=id;$('#'+id).classList.add('on');if(id==='sh')$('#bk').classList.add('on');
+  opener=prev;layer=id;$('#'+id).classList.add('on');if(id==='sh')$('#bk').classList.add('on');document.documentElement.classList.add('lk');
   if(!hp&&!CAPM){try{history.pushState({l:1},'');hp=true}catch{}}
   $('#app').inert=true;($(fs||'#'+id)).focus({preventScroll:true});
 }
 function closeL(quiet,pop){
-  if(!layer)return;$('#'+layer).classList.remove('on');$('#bk').classList.remove('on');$('#app').inert=false;layer=null;
+  if(!layer)return;$('#'+layer).classList.remove('on');$('#bk').classList.remove('on');$('#app').inert=false;layer=null;document.documentElement.classList.remove('lk');
   if(!quiet){E=null;sel=null;if(hp&&!pop){hp=false;try{skip++;history.back();setTimeout(()=>{skip=0},600)}catch{skip=0}}if(opener&&document.contains(opener))opener.focus({preventScroll:true})}
 }
 let skip=0;
@@ -948,15 +953,15 @@ const A={
   rest:b=>{const t=S.tasks.find(x=>x.id===b.dataset.t);if(t){snap();t.pz=t.pz||[];if(t.xd<T)t.pz.push([t.xd,T]);t.xd=null;save();render();toast('Hábito restaurado',1)}},
   seen:()=>{S.seen=true;save();render()},nobk:()=>{S.nobk=true;save();render()},close:()=>closeL(),save:saveEd,set:openSet,backup:openBk,
   vd:b=>{vd=b.dataset.k===T?null:b.dataset.k;render()},hf:b=>{hf=b.dataset.t;render()},th:b=>{S.th=b.dataset.v;save();render()},ew:b=>{S.ew=+b.dataset.v;save();render()},ws:b=>{S.ws=+b.dataset.v;save();render()},sun:b=>{S.sun=b.dataset.v;save();render()},
-  col:b=>{E.col=b.dataset.c;kf(()=>{rSw();rPv()})},em:b=>{E.e=b.dataset.e;kf(()=>{rEm();rPv()})},
-  wd:b=>{const d=+b.dataset.d;if(E.w.has(d)){if(E.w.size>1)E.w.delete(d)}else E.w.add(d);kf(rWk)},
-  qk:b=>{E.w=new Set([...b.dataset.w].map(Number));rWk()},
+  col:b=>{if(!E)return;E.col=b.dataset.c;kf(()=>{rSw();rPv()})},em:b=>{if(!E)return;E.e=b.dataset.e;kf(()=>{rEm();rPv()})},
+  wd:b=>{if(!E)return;const d=+b.dataset.d;if(E.w.has(d)){if(E.w.size>1)E.w.delete(d)}else E.w.add(d);kf(rWk)},
+  qk:b=>{if(!E)return;E.w=new Set([...b.dataset.w].map(Number));rWk()},
   arch:b=>drop(b.dataset.t,false),del:b=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo para apagar tudo';setTimeout(()=>{b.dataset.arm='';b.textContent='Apagar hábito e histórico'},4000);return}drop(b.dataset.t,true)},
   exp,csv,imp:()=>$('#fi').click(),pi:()=>stage($('#bt').value),imps:b=>applyImp(b.dataset.m),
   cp:()=>{(navigator.clipboard?navigator.clipboard.writeText(JSON.stringify(S)):Promise.reject()).then(()=>{S.bk=Date.now();save();render();toast('Backup copiado')},()=>toast('Não foi possível copiar. Use Baixar arquivo.'))},
   diag:()=>{(navigator.clipboard?navigator.clipboard.writeText(ELOG.join('\n')||'Sem erros registrados'):Promise.reject()).then(()=>toast('Diagnóstico copiado'),()=>toast('Não foi possível copiar'))},undo:()=>{const p=H.pop();if(!p)return;S=norm(JSON.parse(p));save();$('#ts').classList.remove('on');render()}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)Object.hasOwn(A,b.dataset.a)&&A[b.dataset.a](b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const hs=b.closest('.sh,.pg');if(hs&&!hs.classList.contains('on'))return;/* painel fechando/fechado: ignora toque tardio */Object.hasOwn(A,b.dataset.a)&&A[b.dataset.a](b)});
 document.addEventListener('input',e=>{
   if(e.target.id==='nm'){S.name=e.target.value;const av=$('#av'),v0=S.name.trim();if(av)av.innerHTML=v0?esc(v0[0].toUpperCase()):ic('sun',28);clearTimeout(nt);nt=setTimeout(()=>{save();render()},300)}
   else if(e.target.id==='tn')rPv();
