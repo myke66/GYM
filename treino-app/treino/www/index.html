@@ -11,6 +11,7 @@
 <title>SOL · Hábitos</title>
 <!-- v33: Gym com séries, recordes, descanso e evolução (v32 e v31 intactos) -->
 <!-- v34: nova barra de navegação (dock com indicador deslizante e ícones redesenhados) -->
+<!-- v38: mais desempenho no Android (sol pausa ao rolar, qualidade adaptativa corrigida, sem blur em telas touch) -->
 <!-- v37: desempenho da navegação (sol WebGL pausa na troca de aba/fora da tela, nav sem blur e só com transform, render enxuto) -->
 <!-- v36: Gym com importação de treino colando texto (parser automático de dias, músculos, séries, reps e carga) -->
 <!-- v35: pendências no ícone Hoje, celebração do dia, sol adormecido, frase em destaque, gráficos com meta/toque, vibração e som opcionais -->
@@ -733,6 +734,20 @@ html.ovl,html.ovl body{overflow:hidden;overscroll-behavior:none}
 .bn[data-i="4"] .bn-ind{left:6px;transform:translateX(calc(4 * (100% / 2.7 + 4px)))}
 /* sol adormecido: sem filter animado em cima do canvas */
 @keyframes v35Breathe{50%{transform:scale(1.025)}}
+
+/* ===== v38: Android / telas touch ===== */
+.sunbox::before{filter:none}
+@media(pointer:coarse){
+  *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .sh{background:color-mix(in srgb,var(--card) 98%,transparent)}
+  .cp{background:color-mix(in srgb,var(--card) 98%,transparent)}
+  .cpb{background:rgba(0,0,0,.55)}
+  button,.row,[data-a]{touch-action:manipulation}
+}
+
+/* cartões fora da tela só são calculados quando chegam perto (layout bem menor ao abrir Histórico/Estatísticas/Gym/Comida) */
+.v .st-c,.v .gxc,.v .ml,.v .fsum{content-visibility:auto;contain-intrinsic-size:auto 200px}
+.v .st-c{contain-intrinsic-size:auto 260px}
 </style>
 </head>
 <body>
@@ -1047,7 +1062,8 @@ outc=mix(outc,vec3(1.),knob*.92);oa=clamp(oa+knob*(1.-oa),0.,1.);
 float fq=sqrt(uF),rw=R+(1.-fq)*.42,sw=exp(-pow((r-rw)/(.03+(1.-fq)*.05),2.))*fq*step(R,r);outc+=mix(ramp(.9),vec3(1.,.86,.6),.6)*sw*1.1;oa=clamp(oa+sw*.9*(1.-oa),0.,1.);outc=mix(outc,vec3(1.,.94,.78)*oa,clamp(uF*.5*al,0.,1.));
 outc+=(h3(vec3(gl_FragCoord.xy,uT))-.5)/200.;
 gl_FragColor=vec4(min(outc,vec3(oa)),oa);}`;
-let vis=1,qs=1,sl=0,fl=0,lost=0,cv,gl,pB,pD,UB={},UD={},fT,fC,tT,tC,pal=new Float32Array(15),sc='',sS=0,cur=0,tgt=0,dirty=1,last=0,bk=0,st=0,ang=.9;
+const LOW=/Android/i.test(navigator.userAgent)||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+let vis=1,qs=LOW?.8:1,sl=0,fl=0,lost=0,cv,gl,pB,pD,UB={},UD={},fT,fC,tT,tC,pal=new Float32Array(15),sc='',sS=0,cur=0,tgt=0,dirty=1,last=0,bk=0,st=0,ang=.9;
 const t0=performance.now(),rm=matchMedia('(prefers-reduced-motion:reduce)');
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
 const mk=f=>{const p=gl.createProgram(),v=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,f);gl.attachShader(p,v);gl.attachShader(p,fs);gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(gl.getProgramParameter(p,gl.LINK_STATUS))return p;console.warn('Sol: shader falhou',gl.getShaderInfoLog(fs));return null};
@@ -1074,11 +1090,11 @@ function init(box){
 }
 function loop(now){
  requestAnimationFrame(loop);if(!gl||lost||document.hidden||!vis||now<(window.NBU||0)||!cv.offsetParent)return;
- const live=!rm.matches;if(!live&&!dirty&&cur===tgt)return;if(live&&now-last<40)return;
- const dt=Math.min(now-last,100);last=now;if(fl>0)fl=Math.max(0,fl-dt/1500);if(dt>45&&dt<120){if(++sl>8&&qs>.55){qs-=.15;sl=0}}else sl=Math.max(0,sl-1);
+ const live=!rm.matches;if(!live&&!dirty&&cur===tgt)return;if(live&&now-last<(LOW?62:40))return;
+ const dt=Math.min(now-last,100);last=now;if(fl>0)fl=Math.max(0,fl-dt/1500);if(dt>(LOW?100:65)&&dt<180){if(++sl>10&&qs>.5){qs-=.1;sl=0}}else sl=Math.max(0,sl-1);
  const t=live?(now-t0)/1000:14;
  if(live)ang+=dt/1000*.1*(.5+.1*sS);if(bk<5){if(bk<4){st=bk;bake(14,0)}else bake(14,1);if(++bk===5)cv.style.opacity=1;dirty=1}
- const w=Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,1.5)*qs);if(cv.width!==w)cv.width=cv.height=w;
+ const w=Math.min(Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,1.5)*qs),LOW?220:520);if(cv.width!==w)cv.width=cv.height=w;
  cur+=(tgt-cur)*.12;if(Math.abs(tgt-cur)<.0008)cur=tgt;
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,w);gl.useProgram(pD);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tT);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tC);gl.uniform1i(UD.uTex,0);gl.uniform1i(UD.uCor,1);
@@ -1902,6 +1918,8 @@ Object.assign(A,{
     toast(`Importei ${pl(n,'exercício','exercícios')} em ${pl(done.size,'dia','dias')}`)}
 });
 document.addEventListener('input',e=>{if(shk==='gimp'&&e.target.id==='gimt')gimSet(e.target.value,true)});
+/* ===== v38: o sol (WebGL) pausa enquanto a tela rola ===== */
+addEventListener('scroll',()=>{window.NBU=performance.now()+180},{passive:true,capture:true});
 /* ===== v35: feedback (vibração/som) e toque nas barras ===== */
 const _vib=navigator.vibrate&&navigator.vibrate.bind(navigator);
 if(_vib){try{navigator.vibrate=p=>S.vb===0?false:_vib(p)}catch{}}
